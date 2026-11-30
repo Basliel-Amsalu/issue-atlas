@@ -17,7 +17,7 @@ function render(){
 }
 async function load(){
   const id=++requestId;$('#save-state').textContent='Syncing…';$('#error').hidden=true;
-  try{const data=await api('/issues'+(archived?'?archived=true':''));if(id!==requestId)return;issues=data.issues;render();$('#save-state').textContent='Up to date';$('#expires').textContent='Demo expires '+new Date(data.workspace.expiresAt).toLocaleDateString();}
+  try{const data=await api('/issues'+(archived?'?archived=true':''));if(id!==requestId)return;issues=data.issues;render();$('#save-state').textContent='Up to date';$('#expires').textContent='Demo expires '+new Date(data.workspace.expiresAt).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});}
   catch(error){if(id!==requestId)return;$('#error').textContent=error.message;$('#error').hidden=false;$('#save-state').textContent='Could not sync';if(!issues.length)$('#board').replaceChildren();}
 }
 $('#new-issue').addEventListener('click',()=>open());$('#refresh').addEventListener('click',load);$('#search').addEventListener('input',render);$('#priority').addEventListener('change',render);
