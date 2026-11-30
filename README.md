@@ -2,6 +2,8 @@
 
 A full-stack issue workspace with a light, cobalt-accented interface, a real SQLite-backed API, browser-specific demo workspaces, version-safe edits, and recoverable archiving.
 
+[Live demo](https://issue-atlas.issue-atlas.workers.dev/)
+
 ## Local setup
 
 Requires Node.js 22.13 or later. The local app has no runtime packages to install.
@@ -26,7 +28,7 @@ Open http://127.0.0.1:4175. The local SQLite database is stored in ignored `.dat
 
 `src/worker.js` routes requests to small validation, workspace and issue modules. SQL is parameterized, and updates include both the workspace identifier and current version. An opaque workspace cookie is a demo capability, not a registered user account. No workspace bearer identifier is included in issue JSON responses.
 
-Production targets Cloudflare Workers with D1 and bundled static assets. The local development adapter runs the same queries against Node's SQLite database; the integration tests exercise the actual SQL, request validation, cookie boundaries and conflict handling. The local adapter is not a substitute for checking the hosted Worker after deployment.
+The live deployment runs on Cloudflare Workers with D1 and bundled static assets. The local development adapter runs the same queries against Node's SQLite database; the integration tests exercise the actual SQL, request validation, cookie boundaries and conflict handling. The local adapter is not a substitute for checking the hosted Worker after deployment.
 
 The browser interface is split into API requests, board rendering and issue editing. User-entered content is inserted as text, without HTML interpretation. The interface supports visible focus styles, native dialogs, reduced motion and narrow screens. `DESIGN.md` records the visual direction.
 
