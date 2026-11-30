@@ -6,3 +6,9 @@ export async function listIssues(db,workspace,url){
   return {issues:results.map(normalize),workspace:{expiresAt:workspace.expiresAt}};
 }
 const normalize=issue=>({...issue,archived:!!issue.archived});
+export async function createIssue(db,workspace,input){
+  const id=crypto.randomUUID(),now=Date.now();
+  const inserted=await db.prepare('INSERT INTO issues(id,workspace_id,title,description,status,priority,assignee,created_at,updated_at) SELECT ?,?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM issues WHERE workspace_id=?)<200').bind(id,workspace.id,input.title,input.description,input.status,input.priority,input.assignee,now,now,workspace.id).run();
+  if(!inserted.meta.changes)throw new HttpError(429,'This demo workspace has reached its 200-issue limit.');
+  return normalize(await db.prepare('SELECT * FROM issues WHERE id=? AND workspace_id=?').bind(id,workspace.id).first());
+}
