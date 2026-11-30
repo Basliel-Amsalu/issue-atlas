@@ -1,0 +1,15 @@
+import {createServer} from 'node:http';
+import {mkdir,readFile} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+import {Readable} from 'node:stream';
+import worker from '../src/worker.js';
+import {createDatabase} from './sqlite-adapter.mjs';
+await mkdir(new URL('../.data/',import.meta.url),{recursive:true});
+const db=createDatabase(new URL('../.data/issues.sqlite',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1'));
+const root=resolve(new URL('../public/',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1'));
+const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml'};
+const env={DB:db,ASSETS:{async fetch(request){const pathname=new URL(request.url).pathname;const file=resolve(root,'.'+decodeURIComponent(pathname==='/'?'/index.html':pathname));if(!file.startsWith(root+sep))return new Response('Not found',{status:404});try{return new Response(await readFile(file),{headers:{'Content-Type':types[extname(file)]||'application/octet-stream','Cache-Control':'no-cache'}});}catch{return new Response('Not found',{status:404});}}}};
+const port=Number(process.env.PORT||4175);
+const server=createServer(async(req,res)=>{try{const request=new Request(`http://127.0.0.1:${port}${req.url}`,{method:req.method,headers:req.headers,...(!['GET','HEAD'].includes(req.method)?{body:Readable.toWeb(req),duplex:'half'}:{})});const response=await worker.fetch(request,env);res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));}catch{res.writeHead(500);res.end('Local server error');}});
+server.listen(port,'127.0.0.1',()=>console.log(`Issue Atlas: http://127.0.0.1:${port}`));
+process.on('SIGINT',()=>server.close(()=>{db.close();process.exit(0);}));
