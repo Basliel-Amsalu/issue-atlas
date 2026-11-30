@@ -5,7 +5,7 @@ export async function listIssues(db,workspace,url){
   const {results}=await db.prepare('SELECT * FROM issues WHERE workspace_id=? AND archived=? AND instr(lower(title || ? || description),lower(?))>0 ORDER BY updated_at DESC, id').bind(workspace.id,archived,' ',query).all();
   return {issues:results.map(normalize),workspace:{expiresAt:workspace.expiresAt}};
 }
-const normalize=issue=>({...issue,archived:!!issue.archived});
+const normalize=({workspace_id,...issue})=>({...issue,archived:!!issue.archived});
 export async function createIssue(db,workspace,input){
   const id=crypto.randomUUID(),now=Date.now();
   const inserted=await db.prepare('INSERT INTO issues(id,workspace_id,title,description,status,priority,assignee,created_at,updated_at) SELECT ?,?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM issues WHERE workspace_id=?)<200').bind(id,workspace.id,input.title,input.description,input.status,input.priority,input.assignee,now,now,workspace.id).run();
